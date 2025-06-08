@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 from urllib.parse import urlunparse
 from urllib.parse import urlencode
 from urllib.parse import parse_qs
-
+import sys
 
 def format_totp_url(totp, hostname, username):
     if totp.startswith('otpauth://'):
@@ -86,29 +86,41 @@ def convert_bitwarden_record_to_icloud_records(bitwarden_record):
     bitwarden_record_type = bitwarden_record['type']
 
     # Checking BitWarden item has a password type
-    if bitwarden_record_type != 1:
+    if bitwarden_record_type == 2:
+        # bitwarden_record['login'] = 'dummy-user'
+        bitwarden_record['username'] = 'dummy-user'
+        bitwarden_record['password'] = 'dummy-password'
+
+    if bitwarden_record_type != 1 and bitwarden_record_type != 2:
         print('Skipping "{:s}" because it is not a password (it has type `{:d}`)'.format(name, bitwarden_record_type))
 
         return []
 
     if 'login' not in bitwarden_record or not isinstance(bitwarden_record['login'], dict):
-        print('Skipping "{:s}" because it does not have `login` field or the field is not a dictionary'.format(name))
-
-        return []
+        under_score_name = name.replace(' ', '_')
+        bitwarden_record['login'] = {
+            'username': 'dummy-user',
+            'password': 'dummy-password',
+            'uris': [
+                {
+                    'match': None,
+                    'uri': f'https://{name}.com',
+                }
+            ]
+        }
 
     login = bitwarden_record['login']
 
     if 'username' not in login or not isinstance(login['username'], str):
-        print('Skipping "{:s}" because it missing a username'.format(name))
-
-        return []
+        print(f'Fill dummyuser as username for {name}')
+        login['username'] = 'dummyuser'
 
     username = login['username']
 
     if 'password' not in login or not isinstance(login['password'], str):
-        print('Skipping "{:s}" because it missing a password'.format(name))
+        print(f'Fill out dummy password for {name}')
+        login['password'] = 'dummy-password'
 
-        return []
 
     password = login['password']
 
@@ -140,9 +152,9 @@ def convert_bitwarden_record_to_icloud_records(bitwarden_record):
             continue
 
         if parsed_uri.scheme != 'http' and parsed_uri.scheme != 'https':
-            print('Could not process URL "{:s}" in "{:s}" because it does not start with `http://` or `https://`'.format(uri, name))
-
-            continue
+            # print('Could not process URL "{:s}" in "{:s}" because it does not start with `http://` or `https://`'.format(uri, name))
+            uri = f'https://{uri}'
+            print(f'Fill uri with {uri} for {name}')
 
         icloud_accounts.append([
             name,
@@ -160,7 +172,7 @@ def convert_bitwarden_record_to_icloud_records(bitwarden_record):
     return icloud_accounts
 
 
-bitwarden_export_json_file = open('bitwarden.json')
+bitwarden_export_json_file = open(sys.argv[1])
 parsed_bitwarden_export = json.load(bitwarden_export_json_file)
 
 print('Found {:d} accounts in BitWarden'.format(len(parsed_bitwarden_export['items'])))
