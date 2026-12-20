@@ -1,17 +1,24 @@
-"""Bitwarden と Passwords.app の CSV を比べ、重なりを HTML で見て選び、選んだ分だけの CSV を作る。
+"""Compare Bitwarden and Passwords.app exports and write a CSV of picked entries.
 
-使い方:
+The report command writes an HTML page that shows the overlap between the two
+exports. The apply command writes a CSV that holds only the entries picked on
+that page.
+
+Usage:
   python3 -I pm_diff.py report bitwarden.csv apple.csv report.html
-  （report.html をブラウザで開き、選んで「選択を保存」→ selection.json）
+  (Open report.html in a browser, pick entries, and click "Save selection"
+  to get selection.json.)
   python3 -I pm_diff.py apply  bitwarden.csv selection.json bitwarden-import.csv
 
-ネットワークは使わない。HTML にはパスワード、メモ本文、確認コードの秘密鍵を入れない。
+The script never uses the network. The HTML report contains no passwords, no
+note bodies, and no TOTP secrets.
 """
 
 import csv, hashlib, json, sys
 from urllib.parse import urlsplit
 
-# 2段で登録するドメイン（co.jp など）の簡易リスト
+# A minimal list of second-level labels under which domains are registered at
+# the third level, such as co.jp.
 SECOND_LEVEL = {
     "co",
     "ne",
@@ -227,7 +234,8 @@ const GROUPS = [
   ['other', 'その他'],
 ];
 const differs = it => it.matches.some(m => !m.pw_same) || (it.totp && !it.matches.some(m => m.totp));
-// 初期の選択: Bitwarden にだけあるものとセキュアノートは選ぶ。重なっているものは外しておく
+// Preselect entries that exist only in Bitwarden, and secure notes.
+// Leave overlapping entries unselected.
 const chosen = new Set(DATA.items.filter(it => it.group === 'only' || it.group === 'note').map(it => it.id));
 let group = 'only';
 
