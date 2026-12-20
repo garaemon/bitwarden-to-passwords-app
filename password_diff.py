@@ -5,10 +5,10 @@ exports. The apply command writes a CSV that holds only the entries picked on
 that page.
 
 Usage:
-  python3 -I pm_diff.py report bitwarden.csv apple.csv report.html
+  python3 -I password_diff.py report bitwarden.csv apple.csv report.html
   (Open report.html in a browser, pick entries, and click "Save selection"
   to get selection.json.)
-  python3 -I pm_diff.py apply  bitwarden.csv selection.json bitwarden-import.csv
+  python3 -I password_diff.py apply  bitwarden.csv selection.json bitwarden-import.csv
 
 The script never uses the network. The HTML report contains no passwords, no
 note bodies, and no TOTP secrets.
